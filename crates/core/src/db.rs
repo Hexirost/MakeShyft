@@ -33,6 +33,14 @@ const SCHEMA: &str = "
         value   ANY NOT NULL,
         PRIMARY KEY (note_id, name)
     ) STRICT;
+
+    CREATE TABLE links (
+        from_note TEXT NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+        to_note   TEXT NOT NULL,
+        PRIMARY KEY (from_note, to_note)
+    ) STRICT;
+
+    CREATE INDEX links_to_note ON links (to_note);
 ";
 
 pub struct Database {

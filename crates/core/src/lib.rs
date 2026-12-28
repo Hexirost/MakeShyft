@@ -2,6 +2,7 @@ mod db;
 mod error;
 mod fields;
 mod folders;
+mod links;
 mod notes;
 mod tags;
 

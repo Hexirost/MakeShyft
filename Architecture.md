@@ -95,6 +95,15 @@ Notes can be organized with both folders and tags, and can link to each other. T
 - Deleting a folder asks first, then moves its notes to the trash.
 - Empty folders need to be stored separately, or they would disappear.
 
+### Links between notes
+
+A link is an ordinary Markdown link that holds the other note's ID, such as `[the budget](note:<uuid>)`.
+
+- Renaming a note never breaks links to it.
+- If the words are left blank, as in `[](note:<uuid>)`, MakeShyft shows the note's current title. The editor leaves them blank by default. If the user writes their own words, those are always shown.
+- The text is the only place links are kept. The `links` table is a lookup list, rebuilt each time a note's text is saved, so it doesn't sync.
+- Deleting a note never edits other notes. Links to it stay in their text, and MakeShyft marks them as missing. A link to a note that hasn't synced to this device yet is also missing until it arrives.
+
 ### Deleting notes
 
 Deleted notes go to the trash for 30 days, then are permanently deleted. The number of days could become a setting later.

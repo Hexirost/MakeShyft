@@ -14,6 +14,7 @@ A running log of work on MakeShyft, newest date first.
 - Added the first piece of the main database in the Rust core: SQLite, a versioned database file, and creating, reading, listing, and changing notes. All 7 tests pass.
 - Added folders, tags, and custom fields to the main database. All 17 tests pass.
 - Started `template.md`, a prompt for having Claude build mini apps.
+- Added `diagram.md`, with diagrams of the app structure, core classes, database, mini app requests, and sync.
 
 ## 2026-12-23: Environment setup
 

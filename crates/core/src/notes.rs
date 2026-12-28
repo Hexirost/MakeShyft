@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use rusqlite::{Connection, OptionalExtension, Params, params};
 use uuid::Uuid;
 
-use crate::{Database, Error, Field, Result, fields::fields_of, tags::tags_of};
+use crate::{Database, Error, Field, Result, fields::fields_of, links::save_links, tags::tags_of};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Note {
@@ -85,7 +85,7 @@ impl Database {
         self.summaries("WHERE id IN (SELECT note_id FROM tags WHERE tag = ?1)", [tag])
     }
 
-    fn summaries(&self, filter: &str, values: impl Params) -> Result<Vec<NoteSummary>> {
+    pub(crate) fn summaries(&self, filter: &str, values: impl Params) -> Result<Vec<NoteSummary>> {
         let mut statement = self.conn.prepare(&format!(
             "SELECT id, title, folder, updated FROM notes {filter} ORDER BY updated DESC, id"
         ))?;
@@ -110,12 +110,16 @@ impl Database {
         must_exist(id, changed)
     }
 
-    pub fn set_content(&self, id: &str, content: &str) -> Result<()> {
-        let changed = self.conn.execute(
+    pub fn set_content(&mut self, id: &str, content: &str) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        let changed = tx.execute(
             "UPDATE notes SET content = ?2, updated = ?3 WHERE id = ?1",
             params![id, content, now()],
         )?;
-        must_exist(id, changed)
+        must_exist(id, changed)?;
+        save_links(&tx, id, content)?;
+        tx.commit()?;
+        Ok(())
     }
 }
 
@@ -165,7 +169,7 @@ mod tests {
 
     #[test]
     fn changes_only_the_chosen_note() {
-        let db = Database::open_in_memory();
+        let mut db = Database::open_in_memory();
         let note = db.create_note("Groceries").unwrap();
         let other = db.create_note("Ideas").unwrap();
 
@@ -181,26 +185,27 @@ mod tests {
 
     #[test]
     fn lists_recently_changed_notes_first() {
-        let db = Database::open_in_memory();
+        fn titles(db: &Database) -> Vec<String> {
+            db.list_notes().unwrap().into_iter().map(|n| n.title).collect()
+        }
+
+        let mut db = Database::open_in_memory();
         let old = db.create_note("Old").unwrap();
         db.create_note("New").unwrap();
         db.conn
             .execute("UPDATE notes SET updated = 1 WHERE id = ?1", [&old.id])
             .unwrap();
-        let titles = || -> Vec<String> {
-            db.list_notes().unwrap().into_iter().map(|n| n.title).collect()
-        };
 
-        assert_eq!(titles(), ["New", "Old"]);
+        assert_eq!(titles(&db), ["New", "Old"]);
 
         db.conn.execute("UPDATE notes SET updated = 2", []).unwrap();
         db.set_content(&old.id, "Edited").unwrap();
-        assert_eq!(titles(), ["Old", "New"]);
+        assert_eq!(titles(&db), ["Old", "New"]);
     }
 
     #[test]
     fn missing_notes_are_errors() {
-        let db = Database::open_in_memory();
+        let mut db = Database::open_in_memory();
 
         assert!(matches!(db.note("nope"), Err(Error::NoteNotFound(_))));
         assert!(matches!(db.set_title("nope", "x"), Err(Error::NoteNotFound(_))));
