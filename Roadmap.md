@@ -43,9 +43,9 @@ Items marked **(MVP)** in later phases are there to avoid a problem this test ra
 Build the Rust core that everything else relies on. There are no screens yet; automated tests show that it works.
 
 - [x] Project scaffold: Tauri, React, and the separate Rust core
-- [ ] **(MVP)** Setup check that reports a missing or wrong tool before building: Rust version, `NDK_HOME`, Android API 37, and free disk space
-- [ ] **(MVP)** Smaller build files, by keeping less debugging information. The test app's reached 13.8 GB
-- [ ] **(MVP)** Confirm that the Rust core builds for Android from the start, not only in Phase 7
+- [x] **(MVP)** Setup check that reports a missing or wrong tool before building: Rust version, `NDK_HOME`, Android API 37, and free disk space
+- [x] **(MVP)** Smaller build files, by keeping less debugging information. The test app's reached 13.8 GB
+- [x] **(MVP)** Confirm that the Rust core builds for Android from the start, not only in Phase 7
 - [ ] Main database: notes, fields, folders, tags, links, search, and trash
 - [ ] Note databases: standard `data` table, matching check, `schema.sql`, unique row IDs, and read/write rules
 - [ ] Database version upgrades

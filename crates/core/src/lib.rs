@@ -1,4 +1,14 @@
-//! MakeShyft's core: notes, databases and sync. Must never depend on Tauri.
+mod db;
+mod error;
+mod fields;
+mod folders;
+mod notes;
+mod tags;
+
+pub use db::Database;
+pub use error::{Error, Result};
+pub use fields::{Field, FieldValue};
+pub use notes::{Note, NoteSummary};
 
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")

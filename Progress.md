@@ -8,6 +8,12 @@ A running log of work on MakeShyft, newest date first.
 - Added a separate Rust core (`crates/core`) with its first test, and connected it to the UI through Tauri.
 - Reduced debug information to keep build files small.
 - Cleared the MVP's build files, keeping its code for reference.
+- Added a setup check (`npm run check-setup`) for Rust, Java, the Android tools, and disk space. It caught an old `NDK_HOME` value on its first run.
+- Built and opened the app on the Galaxy S22 Ultra, using the same Rust core.
+- Build files for Windows and Android total about 2.5 GB.
+- Added the first piece of the main database in the Rust core: SQLite, a versioned database file, and creating, reading, listing, and changing notes. All 7 tests pass.
+- Added folders, tags, and custom fields to the main database. All 17 tests pass.
+- Started `template.md`, a prompt for having Claude build mini apps.
 
 ## 2026-12-23: Environment setup
 

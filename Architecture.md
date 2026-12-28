@@ -77,7 +77,7 @@ notes/<uuid>/
   assets/        # images and other large files
 ```
 
-- Notes are identified by a stable UUID, not their title, so renaming doesn't break links.
+- Notes are identified by a stable UUID, not their title, so renaming doesn't break links. Two notes can have the same title.
 - `note.json` includes a format version from the start so the note format can change safely. This is separate from the versions in a note's own `schema.sql`.
 - Mini apps are plain HTML/JS/CSS, plus a few libraries bundled with MakeShyft. Node scripts, npm installs, and local servers are not supported, because they won't realistically work on phones. A library's browser-ready file can be placed in the note's `app/` folder.
 
@@ -89,6 +89,9 @@ Notes can be organized with both folders and tags, and can link to each other. T
 - A folder is only a label saved with the note, such as `Work/Projects`. Stored note folders stay side by side under `notes/`, so moving a note never moves its files.
 - If two devices move the same note to different folders, it's a conflict and the user picks one.
 - Renaming a folder or tag updates every note that uses it.
+- Capitals don't matter: `Work` and `work` are the same folder or tag, shown with the spelling used first.
+- Renaming a folder also renames the folders inside it. Renaming it to a folder that already exists is refused.
+- Renaming a tag to one that already exists merges the two.
 - Deleting a folder asks first, then moves its notes to the trash.
 - Empty folders need to be stored separately, or they would disappear.
 
@@ -170,6 +173,8 @@ links      from_note, to_note
 app_files  note_id, path, content        # mini app HTML, JS, CSS, schema.sql
 folders    path                          # so empty folders are kept
 ```
+
+A custom field's type is text, number, date, or yes/no. A note can't have two fields with the same name; setting one again replaces its value. Different notes can use the same names and values.
 
 Custom fields allow queries such as "all notes where status is active, sorted by due date".
 
