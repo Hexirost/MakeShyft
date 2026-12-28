@@ -15,7 +15,7 @@ flowchart TD
     commands["Tauri commands<br/>Thin layer"]
 
     subgraph core["Rust core"]
-        notes["Notes<br/>Folders, tags, fields, links"]
+        notes["Notes<br/>Folders, tags, fields,<br/>links, search"]
         appdata["Mini app data<br/>Read and write rules"]
         sync["Sync engine<br/>Merging and conflicts"]
         storage["Storage interface<br/>Swappable connectors"]
@@ -65,6 +65,7 @@ classDiagram
         +links_from(id) NoteSummary[]
         +links_to(id) NoteSummary[]
         +missing_links(id)
+        +search(text) SearchResult[]
     }
     class Note {
         +id: text
@@ -82,6 +83,10 @@ classDiagram
         +folder: text or none
         +updated: time
     }
+    class SearchResult {
+        +note: NoteSummary
+        +excerpt: text
+    }
     class Field {
         +name: text
         +value: FieldValue
@@ -95,6 +100,8 @@ classDiagram
     }
     Database ..> Note : loads
     Database ..> NoteSummary : lists
+    Database ..> SearchResult : finds
+    SearchResult "1" *-- "1" NoteSummary
     Note "1" *-- "0..*" Field
     Field "1" *-- "1" FieldValue
 ```
@@ -118,7 +125,8 @@ erDiagram
         text path PK
     }
     NOTES {
-        text id PK
+        integer number PK
+        text id UK
         text title
         text folder
         text content
@@ -149,6 +157,8 @@ erDiagram
         json value
     }
 ```
+
+`NOTES` also has a search index, `notes_search`, which SQLite keeps up to date by itself. Its `number` is only used for that index and differs between devices; everything else uses `id`.
 
 ### How fields work
 

@@ -12,7 +12,8 @@ const SCHEMA: &str = "
     ) STRICT;
 
     CREATE TABLE notes (
-        id      TEXT PRIMARY KEY NOT NULL,
+        number  INTEGER PRIMARY KEY,
+        id      TEXT NOT NULL UNIQUE,
         title   TEXT NOT NULL,
         folder  TEXT COLLATE NOCASE,
         content TEXT NOT NULL,
@@ -41,6 +42,31 @@ const SCHEMA: &str = "
     ) STRICT;
 
     CREATE INDEX links_to_note ON links (to_note);
+
+    CREATE VIRTUAL TABLE notes_search USING fts5 (
+        title,
+        content,
+        content = 'notes',
+        content_rowid = 'number',
+        tokenize = 'trigram remove_diacritics 1'
+    );
+
+    CREATE TRIGGER notes_search_add AFTER INSERT ON notes BEGIN
+        INSERT INTO notes_search (rowid, title, content)
+        VALUES (new.number, new.title, new.content);
+    END;
+
+    CREATE TRIGGER notes_search_remove AFTER DELETE ON notes BEGIN
+        INSERT INTO notes_search (notes_search, rowid, title, content)
+        VALUES ('delete', old.number, old.title, old.content);
+    END;
+
+    CREATE TRIGGER notes_search_change AFTER UPDATE OF title, content ON notes BEGIN
+        INSERT INTO notes_search (notes_search, rowid, title, content)
+        VALUES ('delete', old.number, old.title, old.content);
+        INSERT INTO notes_search (rowid, title, content)
+        VALUES (new.number, new.title, new.content);
+    END;
 ";
 
 pub struct Database {

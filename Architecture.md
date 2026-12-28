@@ -187,6 +187,14 @@ A custom field's type is text, number, date, or yes/no. A note can't have two fi
 
 Custom fields allow queries such as "all notes where status is active, sorted by due date".
 
+**Search** covers titles and text, using SQLite's built-in full-text index (FTS5).
+
+- It finds text anywhere in a word, so `book` finds "notebook". Capitals and accents don't matter.
+- A note must contain every word searched for. Words under three letters are ignored, unless the whole search is that short; then only titles are checked.
+- Title matches come first, and results stop at 50.
+- SQLite updates the index itself whenever a note changes. The index stays on the device and is never synced. It's about three times the size of the text it covers.
+- Typos aren't forgiven. That could be added later for searches that find nothing.
+
 **Note databases:** every note also has its own small SQLite database on each device, linked to its row in `notes` by the note's ID. This keeps notes self-contained and lets two notes use the same table name.
 
 Every note database has a standard `data` table for simple named values, so small mini apps need no setup:

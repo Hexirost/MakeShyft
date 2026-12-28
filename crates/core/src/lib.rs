@@ -4,12 +4,14 @@ mod fields;
 mod folders;
 mod links;
 mod notes;
+mod search;
 mod tags;
 
 pub use db::Database;
 pub use error::{Error, Result};
 pub use fields::{Field, FieldValue};
 pub use notes::{Note, NoteSummary};
+pub use search::SearchResult;
 
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
