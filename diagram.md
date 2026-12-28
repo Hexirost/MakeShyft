@@ -15,7 +15,7 @@ flowchart TD
     commands["Tauri commands<br/>Thin layer"]
 
     subgraph core["Rust core"]
-        notes["Notes<br/>Folders, tags, fields,<br/>links, search"]
+        notes["Notes<br/>Folders, tags, fields,<br/>links, search, trash"]
         appdata["Mini app data<br/>Read and write rules"]
         sync["Sync engine<br/>Merging and conflicts"]
         storage["Storage interface<br/>Swappable connectors"]
@@ -55,6 +55,7 @@ classDiagram
         +create_folder(path)
         +set_folder(id, folder)
         +rename_folder(from, to)
+        +delete_folder(path)
         +list_folders()
         +add_tag(id, tag)
         +remove_tag(id, tag)
@@ -66,6 +67,11 @@ classDiagram
         +links_to(id) NoteSummary[]
         +missing_links(id)
         +search(text) SearchResult[]
+        +trash_note(id)
+        +list_trash() NoteSummary[]
+        +restore_note(id)
+        +delete_note(id)
+        +delete_old_trash()
     }
     class Note {
         +id: text
@@ -76,12 +82,14 @@ classDiagram
         +fields: Field[]
         +created: time
         +updated: time
+        +trashed: time or none
     }
     class NoteSummary {
         +id: text
         +title: text
         +folder: text or none
         +updated: time
+        +trashed: time or none
     }
     class SearchResult {
         +note: NoteSummary
@@ -108,9 +116,9 @@ classDiagram
 
 ## 3. Database tables
 
-Each box is a table, and every table except `FOLDERS` connects to a note by its ID.
+Each box is a table, and most connect to a note by its ID. `DELETED_NOTES` stands alone, because it only remembers the IDs of notes that no longer exist.
 
-- **Built:** `FOLDERS`, `NOTES`, `TAGS`, `FIELDS`, and `LINKS`, all in `main.db`.
+- **Built:** `FOLDERS`, `NOTES`, `TAGS`, `FIELDS`, `LINKS`, and `DELETED_NOTES`, all in `main.db`.
 - **Planned:** `APP_FILES` in `main.db`, and `DATA` in each note's own separate database.
 
 ```mermaid
@@ -132,6 +140,11 @@ erDiagram
         text content
         integer created
         integer updated
+        integer trashed
+    }
+    DELETED_NOTES {
+        text id PK
+        integer deleted
     }
     TAGS {
         text note_id PK, FK

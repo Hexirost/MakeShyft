@@ -2,7 +2,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::{
     Database, Error, Result,
-    notes::{clean_name, must_exist},
+    notes::{clean_name, must_exist, now},
 };
 
 impl Database {
@@ -42,8 +42,8 @@ impl Database {
         if !from.eq_ignore_ascii_case(&to) && find_folder(&tx, &to)?.is_some() {
             return Err(Error::FolderExists(to));
         }
-        let inside = format!("{}/", from.to_ascii_lowercase());
-        if to.to_ascii_lowercase().starts_with(&inside) {
+        let prefix = format!("{}/", from.to_ascii_lowercase());
+        if to.to_ascii_lowercase().starts_with(&prefix) {
             return Err(Error::Invalid("a folder can't be moved inside itself"));
         }
 
@@ -56,8 +56,8 @@ impl Database {
                 &format!(
                     "UPDATE {table}
                      SET {column} = ?2 || substr({column}, length(?1) + 1)
-                     WHERE {column} = ?1
-                        OR substr({column}, 1, length(?1) + 1) = ?1 || '/'"
+                     WHERE {}",
+                    inside(column)
                 ),
                 [&from, &to],
             )?;
@@ -65,6 +65,32 @@ impl Database {
         tx.commit()?;
         Ok(())
     }
+
+    pub fn delete_folder(&mut self, path: &str) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        let path = find_folder(&tx, path)?
+            .ok_or_else(|| Error::FolderNotFound(path.to_owned()))?;
+        tx.execute(
+            &format!(
+                "UPDATE notes SET trashed = coalesce(trashed, ?2) WHERE {}",
+                inside("folder")
+            ),
+            params![path, now()],
+        )?;
+        tx.execute(
+            &format!("DELETE FROM folders WHERE {}", inside("path")),
+            [&path],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+}
+
+fn inside(column: &str) -> String {
+    format!(
+        "({column} = ?1
+          OR substr({column}, 1, length(?1) + 1) COLLATE NOCASE = ?1 || '/')"
+    )
 }
 
 fn clean_path(path: &str) -> Result<String> {
@@ -84,7 +110,7 @@ fn find_folder(conn: &Connection, path: &str) -> Result<Option<String>> {
     Ok(found)
 }
 
-fn ensure_folder(conn: &Connection, path: &str) -> Result<String> {
+pub(crate) fn ensure_folder(conn: &Connection, path: &str) -> Result<String> {
     let mut full = String::new();
     for name in path.split('/') {
         let name = clean_name(name)?;

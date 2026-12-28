@@ -18,7 +18,13 @@ const SCHEMA: &str = "
         folder  TEXT COLLATE NOCASE,
         content TEXT NOT NULL,
         created INTEGER NOT NULL,
-        updated INTEGER NOT NULL
+        updated INTEGER NOT NULL,
+        trashed INTEGER
+    ) STRICT;
+
+    CREATE TABLE deleted_notes (
+        id      TEXT PRIMARY KEY NOT NULL,
+        deleted INTEGER NOT NULL
     ) STRICT;
 
     CREATE TABLE tags (

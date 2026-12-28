@@ -15,7 +15,7 @@ impl Database {
 
     pub fn links_to(&self, id: &str) -> Result<Vec<NoteSummary>> {
         self.summaries(
-            "WHERE id IN (SELECT from_note FROM links WHERE to_note = ?1)",
+            "WHERE trashed IS NULL AND id IN (SELECT from_note FROM links WHERE to_note = ?1)",
             [id],
         )
     }

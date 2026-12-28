@@ -4,7 +4,11 @@ use crate::{Database, Error, Result, notes::clean_name};
 
 impl Database {
     pub fn list_tags(&self) -> Result<Vec<String>> {
-        let mut statement = self.conn.prepare("SELECT DISTINCT tag FROM tags ORDER BY tag")?;
+        let mut statement = self.conn.prepare(
+            "SELECT DISTINCT tag FROM tags
+             WHERE note_id IN (SELECT id FROM notes WHERE trashed IS NULL)
+             ORDER BY tag",
+        )?;
         let tags = statement
             .query_map([], |row| row.get(0))?
             .collect::<rusqlite::Result<_>>()?;

@@ -45,7 +45,7 @@ impl Database {
                     snippet(notes_search, 1, '', '', '…', 64)
              FROM notes_search
              JOIN notes ON notes.number = notes_search.rowid
-             WHERE notes_search MATCH ?1
+             WHERE notes_search MATCH ?1 AND notes.trashed IS NULL
              ORDER BY bm25(notes_search, 10.0, 1.0), notes.updated DESC
              LIMIT 50",
         )?;
@@ -57,6 +57,7 @@ impl Database {
                         title: row.get(1)?,
                         folder: row.get(2)?,
                         updated: row.get(3)?,
+                        trashed: None,
                     },
                     excerpt: row.get(4)?,
                 })

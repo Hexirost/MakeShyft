@@ -6,6 +6,7 @@ mod links;
 mod notes;
 mod search;
 mod tags;
+mod trash;
 
 pub use db::Database;
 pub use error::{Error, Result};

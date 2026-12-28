@@ -92,7 +92,7 @@ Notes can be organized with both folders and tags, and can link to each other. T
 - Capitals don't matter: `Work` and `work` are the same folder or tag, shown with the spelling used first.
 - Renaming a folder also renames the folders inside it. Renaming it to a folder that already exists is refused.
 - Renaming a tag to one that already exists merges the two.
-- Deleting a folder asks first, then moves its notes to the trash.
+- Deleting a folder asks first, then moves its notes and those in its subfolders to the trash.
 - Empty folders need to be stored separately, or they would disappear.
 
 ### Links between notes
@@ -109,7 +109,9 @@ A link is an ordinary Markdown link that holds the other note's ID, such as `[th
 Deleted notes go to the trash for 30 days, then are permanently deleted. The number of days could become a setting later.
 
 - Trashing a note syncs to every device. Its text, mini app, and data stay intact.
-- The user can restore a note to its original folder, or permanently delete it early.
+- Notes in the trash don't appear in lists, folders, tags, or search. A link to one still works, marked as being in the trash.
+- The user can restore a note to its original folder, or permanently delete it early. If the folder was deleted, restoring the note creates it again.
+- Notes past 30 days are permanently deleted when MakeShyft opens.
 - While a note is in the trash, its mini app doesn't run and its scheduled alerts are cancelled.
 - Permanent deletion removes the note's folder and database but leaves a small deletion marker, so an offline device doesn't bring the note back.
 - If one device deletes a note while another edits it, it's a conflict and the user chooses whether to keep it.
@@ -181,6 +183,7 @@ fields     note_id, name, type, value    # e.g. status = "done", due = 2027-01-0
 links      from_note, to_note
 app_files  note_id, path, content        # mini app HTML, JS, CSS, schema.sql
 folders    path                          # so empty folders are kept
+deleted_notes  id, deleted               # markers for permanently deleted notes
 ```
 
 A custom field's type is text, number, date, or yes/no. A note can't have two fields with the same name; setting one again replaces its value. Different notes can use the same names and values.

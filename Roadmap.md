@@ -6,7 +6,7 @@ After a quick MVP to check that the ideas work, MakeShyft is built bottom-up: ea
 0. Setup
 1. MVP
 2. Data foundation
-3. Files and recovery
+3. Files and recovery, then a simple notes screen
 4. Sync
 5. Mini app engine
 6. Desktop interface
@@ -46,8 +46,8 @@ Build the Rust core that everything else relies on. There are no screens yet; au
 - [x] **(MVP)** Setup check that reports a missing or wrong tool before building: Rust version, `NDK_HOME`, Android API 37, and free disk space
 - [x] **(MVP)** Smaller build files, by keeping less debugging information. The test app's reached 13.8 GB
 - [x] **(MVP)** Confirm that the Rust core builds for Android from the start, not only in Phase 7
-- [ ] Main database: notes, fields, folders, tags, links, search, and trash
-- [ ] Note databases: standard `data` table, matching check, `schema.sql`, unique row IDs, and read/write rules
+- [x] Main database: notes, fields, folders, tags, links, search, and trash
+- [ ] Note databases: standard `data` table, matching check, stored mini app files (`app_files`), `schema.sql`, unique row IDs, and read/write rules
 - [ ] Database version upgrades
 
 **Done when:** notes and note tables can be created, searched, changed, and restored, and one note can't write to another.
@@ -61,6 +61,15 @@ Turn notes into folders and back, and protect them from loss.
 - [ ] Storage interface, with a local folder as the first provider
 
 **Done when:** the database can be deleted and fully rebuilt from note folders.
+
+### Simple notes screen
+
+An early version to try before sync is built, on Windows only. It's kept basic, since Phase 6 may replace parts of it.
+
+- [ ] Connect the app to the main database
+- [ ] A list of notes, a plain text box that saves as you type, and search
+
+**Done when:** notes can be written, found, and still be there after a restart.
 
 ## Phase 4: Sync
 

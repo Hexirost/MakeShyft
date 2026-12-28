@@ -14,6 +14,9 @@ A running log of work on MakeShyft, newest date first.
 - Added the first piece of the main database in the Rust core: SQLite, a versioned database file, and creating, reading, listing, and changing notes. All 7 tests pass.
 - Added folders, tags, and custom fields to the main database. All 17 tests pass.
 - Added links between notes, including finding links to missing notes. All 21 tests pass.
+- Added search across titles and text, matching anywhere in a word. All 26 tests pass.
+- Added the trash: restoring, permanent deletion, the 30-day limit, and deleting folders. All 31 tests pass.
+- Finished the main database, and confirmed that it and SQLite build for Android. The tests have only been run on Windows.
 - Started `template.md`, a prompt for having Claude build mini apps.
 - Added `diagram.md`, with diagrams of the app structure, core classes, database, mini app requests, and sync.
 

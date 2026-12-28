@@ -15,6 +15,7 @@ pub struct Note {
     pub fields: Vec<Field>,
     pub created: i64,
     pub updated: i64,
+    pub trashed: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -23,6 +24,7 @@ pub struct NoteSummary {
     pub title: String,
     pub folder: Option<String>,
     pub updated: i64,
+    pub trashed: Option<i64>,
 }
 
 impl Database {
@@ -37,6 +39,7 @@ impl Database {
             fields: Vec::new(),
             created: now,
             updated: now,
+            trashed: None,
         };
         self.conn.execute(
             "INSERT INTO notes (id, title, content, created, updated)
@@ -50,7 +53,7 @@ impl Database {
         let mut note = self
             .conn
             .query_row(
-                "SELECT id, title, folder, content, created, updated
+                "SELECT id, title, folder, content, created, updated, trashed
                  FROM notes WHERE id = ?1",
                 [id],
                 |row| {
@@ -63,6 +66,7 @@ impl Database {
                         fields: Vec::new(),
                         created: row.get(4)?,
                         updated: row.get(5)?,
+                        trashed: row.get(6)?,
                     })
                 },
             )
@@ -74,20 +78,24 @@ impl Database {
     }
 
     pub fn list_notes(&self) -> Result<Vec<NoteSummary>> {
-        self.summaries("", [])
+        self.summaries("WHERE trashed IS NULL", [])
     }
 
     pub fn notes_in_folder(&self, folder: Option<&str>) -> Result<Vec<NoteSummary>> {
-        self.summaries("WHERE folder IS ?1", [folder])
+        self.summaries("WHERE trashed IS NULL AND folder IS ?1", [folder])
     }
 
     pub fn notes_with_tag(&self, tag: &str) -> Result<Vec<NoteSummary>> {
-        self.summaries("WHERE id IN (SELECT note_id FROM tags WHERE tag = ?1)", [tag])
+        self.summaries(
+            "WHERE trashed IS NULL AND id IN (SELECT note_id FROM tags WHERE tag = ?1)",
+            [tag],
+        )
     }
 
     pub(crate) fn summaries(&self, filter: &str, values: impl Params) -> Result<Vec<NoteSummary>> {
         let mut statement = self.conn.prepare(&format!(
-            "SELECT id, title, folder, updated FROM notes {filter} ORDER BY updated DESC, id"
+            "SELECT id, title, folder, updated, trashed FROM notes {filter}
+             ORDER BY trashed DESC, updated DESC, id"
         ))?;
         let notes = statement
             .query_map(values, |row| {
@@ -96,6 +104,7 @@ impl Database {
                     title: row.get(1)?,
                     folder: row.get(2)?,
                     updated: row.get(3)?,
+                    trashed: row.get(4)?,
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
@@ -146,7 +155,7 @@ pub(crate) fn clean_name(name: &str) -> Result<&str> {
     Ok(name)
 }
 
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("the clock is set before 1970")
