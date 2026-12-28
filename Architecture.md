@@ -1,6 +1,6 @@
 # MakeShyft Architecture
 
-Status: planning. No code exists yet. Items under [Open questions](#open-questions) are not settled.
+Status: the MVP has passed on Windows and Android. The real app is in Phase 2 (data foundation). Items under [Open questions](#open-questions) are not settled.
 
 ## What it is
 
@@ -106,6 +106,7 @@ Deleted notes go to the trash for 30 days, then are permanently deleted. The num
 
 CodeMirror 6 edits both `content.md` and mini app code. It saves exactly what was typed.
 
+- It saves as the user types, because a frozen mini app can force a restart, which loses anything unsaved.
 - Notes have an Edit / Preview toggle, side by side on wide screens. A separate renderer turns the Markdown into the preview.
 - The preview must not run raw HTML or scripts found in the Markdown, because it is displayed outside the sandbox. Only `app/` code runs, and only in the sandbox.
 - Live preview (hiding symbols while typing, like Obsidian) or a Word-style editor could be added later without changing how notes are stored.
@@ -143,6 +144,7 @@ MakeShyft doesn't make backups or keep earlier versions of notes for now. Dropbo
 - Edits that haven't synced yet exist only on that device. MakeShyft shows when a note hasn't synced, and warns that nothing is protected if no storage provider is connected.
 - Before upgrading a database to a new version, MakeShyft keeps a temporary copy in case the upgrade fails.
 - The user can export all notes at any time.
+- Android's automatic Google backup is turned off, so notes aren't copied there.
 
 ## Database
 
@@ -258,12 +260,17 @@ Scripts in notes are treated as untrusted. Without isolation, a note could chang
 - A mini app can read other notes but can write only to its own note's tables, not to any note's text or fields.
 - Reading other notes plus outside access would let a script send out every note. If API access is added, a note with it loses read access to other notes unless the user approves both.
 - Notes have no access to the user's files.
-- Direct network access is blocked by a content security policy. If notes need outside APIs later, approved requests go through the bridge and Rust, with permission per note.
+- Direct network access is blocked in two layers: a content security policy on each mini app page, and a network cutoff for the whole app window, with WebRTC removed. The policy alone isn't enough, because WebRTC ignores it. Each platform needs its own cutoff, and mini apps don't run on a device that doesn't support one. If notes need outside APIs later, approved requests go through the bridge and Rust, with permission per note.
 - API keys are stored in MakeShyft, not in notes. Rust adds them to requests, so note code never sees them.
-- Storage tokens stay in Rust, in the platform's secure storage, and are never exposed to the UI.
+- Storage tokens stay in Rust, in the platform's secure storage, and are never exposed to the UI. This uses `keyring` on Windows and `android-native-keyring-store` on Android.
 - Tauri commands stay few and narrow.
 
-**Known risk:** Tauri's documentation warns that on Linux and Android it can't distinguish requests from an iframe and the main window. If isolation fails on Android, the fallback is to run notes in a separate webview.
+**Tested:** the MVP confirmed that the iframe sandbox holds on Windows and Android. Tauri's documentation gives a warning about iframes on Linux too, so it needs the same test before being supported.
+
+### Frozen mini apps
+
+- **Windows:** a stuck mini app doesn't affect the main window, so it can be closed by itself.
+- **Android:** a mini app shares a process with the main window, so a stuck one freezes both. A watchdog restarts MakeShyft after 5 seconds without a response, says which mini app was stuck, and doesn't reopen it.
 
 ### Bridge versions
 
@@ -286,10 +293,10 @@ Abilities such as notifications, and later outside APIs, need the user's approva
 Mini apps can send notifications and schedule alerts through the bridge, with permission per note. No background service is planned.
 
 - Notifications and alerts belong to the device that creates them. The phone app creates phone alerts, and the desktop app creates desktop alerts. One device can't schedule an alert on another.
-- Alerts are never synced, so they don't depend on sync timing. They're kept in `private.db`.
+- Alerts are never synced, so they don't depend on sync timing. They're kept in `private.db`, which is also how MakeShyft knows what to cancel.
 - The bridge tells a mini app whether it's running on a phone or a desktop, so it can choose where to offer alerts.
-- On phones, the operating system should deliver scheduled alerts even when MakeShyft is closed.
-- On desktop, scheduled alerts may only work while MakeShyft is running, possibly in the system tray. This needs testing.
+- Scheduled alerts arrive even when MakeShyft is closed. Windows uses its own scheduler, because Tauri's notification plugin can't schedule on desktop. Android uses the plugin.
+- On Android, alerts are only on time if the user allows "Alarms & reminders". Without it, they can be late by up to about 75% of the wait.
 
 ## Keeping iOS possible
 
@@ -324,8 +331,4 @@ The first two fit the current design, since notes can already read other notes.
 
 ## Open questions
 
-- Does iframe isolation hold on Android, or is a separate webview needed?
-- Can a badly written mini app freeze all of MakeShyft, and if so, how is it force-closed?
-- Does the `keyring` crate work on Android for storing tokens?
-- Can scheduled alerts appear on desktop while MakeShyft is closed?
 - Is the name MakeShyft free to use, if the app goes public?

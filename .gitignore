@@ -1,0 +1,7 @@
+# Throwaway test app
+/MVP test/
+
+# Installed packages and build files
+node_modules/
+/dist/
+/target/

@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "src-tauri"]
+exclude = ["MVP test"]
+
+# Less debug info: smaller build files, errors still show line numbers
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# Moved from src-tauri/Cargo.toml, unchanged
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
