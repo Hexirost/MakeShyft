@@ -1,4 +1,7 @@
-use std::path::Path;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use rusqlite::{Connection, TransactionBehavior};
 
@@ -77,32 +80,39 @@ const SCHEMA: &str = "
 
 pub struct Database {
     pub(crate) conn: Connection,
+    pub(crate) folder: PathBuf,
 }
 
 impl Database {
-    pub fn open(path: &Path) -> Result<Self> {
-        Self::set_up(Connection::open(path)?)
+    pub fn open(folder: &Path) -> Result<Self> {
+        fs::create_dir_all(folder.join("notes"))?;
+        Self::set_up(Connection::open(folder.join("main.db"))?, folder.to_owned())
     }
 
     #[cfg(test)]
     pub(crate) fn open_in_memory() -> Self {
-        Self::set_up(Connection::open_in_memory().unwrap()).unwrap()
+        Self::set_up(Connection::open_in_memory().unwrap(), PathBuf::new()).unwrap()
     }
 
-    fn set_up(mut conn: Connection) -> Result<Self> {
+    fn set_up(mut conn: Connection, folder: PathBuf) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", true)?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let found: i32 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        if found > VERSION {
-            return Err(Error::DatabaseTooNew { found, supported: VERSION });
-        }
-        if found == 0 {
-            tx.execute_batch(SCHEMA)?;
-            tx.pragma_update(None, "user_version", VERSION)?;
-        }
-        tx.commit()?;
-        Ok(Self { conn })
+        set_up_tables(&mut conn, VERSION, SCHEMA)?;
+        Ok(Self { conn, folder })
     }
+}
+
+pub(crate) fn set_up_tables(conn: &mut Connection, version: i32, schema: &str) -> Result<()> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let found: i32 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if found > version {
+        return Err(Error::DatabaseTooNew { found, supported: version });
+    }
+    if found == 0 {
+        tx.execute_batch(schema)?;
+        tx.pragma_update(None, "user_version", version)?;
+    }
+    tx.commit()?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -111,17 +121,14 @@ mod tests {
 
     #[test]
     fn notes_survive_reopening() {
-        let path = std::env::temp_dir().join(format!("{}.db", uuid::Uuid::new_v4()));
+        let folder = tempfile::tempdir().unwrap();
 
-        let db = Database::open(&path).unwrap();
+        let db = Database::open(folder.path()).unwrap();
         let note = db.create_note("Groceries").unwrap();
         drop(db);
 
-        let db = Database::open(&path).unwrap();
+        let db = Database::open(folder.path()).unwrap();
         assert_eq!(db.note(&note.id).unwrap(), note);
-        drop(db);
-
-        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]
@@ -130,7 +137,7 @@ mod tests {
         conn.pragma_update(None, "user_version", VERSION + 1).unwrap();
 
         assert!(matches!(
-            Database::set_up(conn),
+            Database::set_up(conn, PathBuf::new()),
             Err(Error::DatabaseTooNew { .. })
         ));
     }

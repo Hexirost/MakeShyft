@@ -53,6 +53,7 @@ impl Database {
         }
         erase(&tx, id)?;
         tx.commit()?;
+        self.remove_note_data(id);
         Ok(())
     }
 
@@ -63,6 +64,7 @@ impl Database {
             erase(&tx, id)?;
         }
         tx.commit()?;
+        ids.iter().for_each(|id| self.remove_note_data(id));
         Ok(ids)
     }
 }

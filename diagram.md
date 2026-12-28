@@ -16,7 +16,7 @@ flowchart TD
 
     subgraph core["Rust core"]
         notes["Notes<br/>Folders, tags, fields,<br/>links, search, trash"]
-        appdata["Mini app data<br/>Read and write rules"]
+        appdata["Mini app data<br/>Values, SQL, safety rules"]
         sync["Sync engine<br/>Merging and conflicts"]
         storage["Storage interface<br/>Swappable connectors"]
     end
@@ -34,7 +34,7 @@ flowchart TD
     storage --> dropbox
 
     classDef planned stroke-dasharray: 5 5
-    class sandbox,appdata,sync,storage,notedb,dropbox planned
+    class sandbox,sync,storage,dropbox planned
 ```
 
 ## 2. Core classes (UML)
@@ -44,7 +44,7 @@ The Rust code as it exists now. `Database` does all the work, while the others s
 ```mermaid
 classDiagram
     class Database {
-        +open(path)
+        +open(folder)
         +create_note(title) Note
         +note(id) Note
         +list_notes() NoteSummary[]
@@ -72,6 +72,12 @@ classDiagram
         +restore_note(id)
         +delete_note(id)
         +delete_old_trash()
+        +value(id, key)
+        +values(id)
+        +set_value(id, key, json)
+        +remove_value(id, key)
+        +check_note_data()
+        +run_sql(id, source, sql, values) SqlResult
     }
     class Note {
         +id: text
@@ -95,6 +101,11 @@ classDiagram
         +note: NoteSummary
         +excerpt: text
     }
+    class SqlResult {
+        +columns: text[]
+        +rows: SqlValue[][]
+        +changed: number
+    }
     class Field {
         +name: text
         +value: FieldValue
@@ -110,6 +121,7 @@ classDiagram
     Database ..> NoteSummary : lists
     Database ..> SearchResult : finds
     SearchResult "1" *-- "1" NoteSummary
+    Database ..> SqlResult : runs mini app SQL
     Note "1" *-- "0..*" Field
     Field "1" *-- "1" FieldValue
 ```
@@ -119,7 +131,8 @@ classDiagram
 Each box is a table, and most connect to a note by its ID. `DELETED_NOTES` stands alone, because it only remembers the IDs of notes that no longer exist.
 
 - **Built:** `FOLDERS`, `NOTES`, `TAGS`, `FIELDS`, `LINKS`, and `DELETED_NOTES`, all in `main.db`.
-- **Planned:** `APP_FILES` in `main.db`, and `DATA` in each note's own separate database.
+- **Built, in each note's own separate database:** `DATA`.
+- **Planned:** `APP_FILES` in `main.db`.
 
 ```mermaid
 erDiagram

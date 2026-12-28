@@ -3,6 +3,9 @@ pub enum Error {
     #[error("database error: {0}")]
     Database(#[from] rusqlite::Error),
 
+    #[error("file error: {0}")]
+    File(#[from] std::io::Error),
+
     #[error("note not found: {0}")]
     NoteNotFound(String),
 
@@ -14,6 +17,12 @@ pub enum Error {
 
     #[error("tag not found: {0}")]
     TagNotFound(String),
+
+    #[error("mini apps aren't allowed to do that")]
+    NotAllowed,
+
+    #[error("that took too long, so it was stopped")]
+    TooSlow,
 
     #[error("{0}")]
     Invalid(&'static str),

@@ -17,6 +17,7 @@ A running log of work on MakeShyft, newest date first.
 - Added search across titles and text, matching anywhere in a word. All 26 tests pass.
 - Added the trash: restoring, permanent deletion, the 30-day limit, and deleting folders. All 31 tests pass.
 - Finished the main database, and confirmed that it and SQLite build for Android. The tests have only been run on Windows.
+- Added the first piece of the note databases: saved values, created only when needed, removed with their note, and checked for files without a note. All 37 tests pass.
 - Started `template.md`, a prompt for having Claude build mini apps.
 - Added `diagram.md`, with diagrams of the app structure, core classes, database, mini app requests, and sync.
 

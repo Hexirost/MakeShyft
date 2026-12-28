@@ -111,6 +111,14 @@ impl Database {
         Ok(notes)
     }
 
+    pub(crate) fn check_note(&self, id: &str) -> Result<()> {
+        let found = self
+            .conn
+            .prepare("SELECT 1 FROM notes WHERE id = ?1")?
+            .exists([id])?;
+        must_exist(id, usize::from(found))
+    }
+
     pub fn set_title(&self, id: &str, title: &str) -> Result<()> {
         let changed = self.conn.execute(
             "UPDATE notes SET title = ?2, updated = ?3 WHERE id = ?1",

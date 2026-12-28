@@ -41,6 +41,8 @@ Build a mini app that runs inside a note in MakeShyft, my note-taking app.
 - For lists of records, define tables in `schema.sql`:
   - Every table needs a text `id` as its primary key. MakeShyft creates the IDs; never count 1, 2, 3.
   - Tables can't be created or changed while the app is running.
+- Each SQL command must be a single statement that finishes within 2 seconds. `PRAGMA`, `ATTACH`, and transactions aren't available.
+- A single value can be up to 1 MB, and all of the app's data up to 100 MB. Binary values aren't supported.
 - How to write numbered versions in `schema.sql`: **TBD**
 - Commands for reading and saving data: **TBD**
 
